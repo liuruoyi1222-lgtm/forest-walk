@@ -135,7 +135,48 @@ function drawExit(u,v,side,now,dt){
  }
  ctx.restore()
 }
+// 第二关与山林共用同一个浏览器窗口，预载完成后再交接按键。
+const caveURL=new URL('cave/',location.href)
+let cave,transferring=false,inCave=false
+function preload(){
+ if(cave)return
+ cave=document.createElement('iframe')
+ cave.title='花径入山'
+ cave.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;visibility:hidden;opacity:0;transition:opacity 250ms'
+ cave.src=caveURL.href
+ document.body.append(cave)
+}
+function enterCave(push=true){
+ if(transferring||inCave||!cave?.contentWindow?.beginTrail)return
+ transferring=true
+ stage.style.transition='opacity 200ms'
+ stage.style.opacity='0'
+ setTimeout(()=>{
+  const keys=[...held]
+  inCave=true
+  video.pause()
+  stage.style.visibility='hidden'
+  if(push)history.pushState({trail:true},'',caveURL)
+  cave.style.visibility='visible'
+  cave.contentWindow.focus()
+  cave.contentWindow.beginTrail(keys,walkTime,wide)
+  cave.style.opacity='1'
+  document.title='花径入山'
+  transferring=false
+ },210)
+}
+addEventListener('popstate',e=>{
+ if(e.state?.trail){preload();if(cave.contentWindow.beginTrail)enterCave(false);else cave.onload=()=>enterCave(false);return}
+ if(!inCave)return
+ cave.remove();cave=null;window.focus()
+ held.clear();inCave=false;last=0;x=Math.min(W-45,path.at(-1)[0])-48
+ stage.style.visibility='visible';stage.style.opacity='1'
+ document.title='山林漫步'
+ video.play().catch(()=>{})
+ requestAnimationFrame(tick)
+})
 function tick(now){
+ if(inCave)return
  const dt=last?clamp(0,now-last,50):0;last=now
  const dir=[...held].pop()||0
  if(dir)face=dir
@@ -143,6 +184,8 @@ function tick(now){
  const slope=(ground(x+7)-ground(x-7))/14
  const speed=step/(3*frameMs)/Math.hypot(1,slope)
  x=clamp(lo,x+dir*speed*dt,hi)
+ if(x>hi-510 && location.protocol!=='file:')preload()
+ if(!debug && dir===1 && x>=hi)enterCave()
  const moving=!!dir&&(dir>0?x<hi:x>lo)
  if(moving)walkTime+=dt
  else {if(walking)idleTime=0;idleTime+=dt}
@@ -174,7 +217,7 @@ function tick(now){
 function save(){try{localStorage.setItem(key,JSON.stringify(path))}catch{}}
 function toggle(){debug=!debug;drag=-1;canvas.style.pointerEvents=debug?'auto':'none';canvas.style.cursor='crosshair'}
 addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
+ if(inCave||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
  if(e.code==='KeyA'||e.code==='KeyD')held.add(e.code==='KeyA'?-1:1)
  if(e.code==='KeyV')layoutAfterToggle()
  if(e.code==='KeyG')toggle()
