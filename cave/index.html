@@ -61,8 +61,8 @@ class Player{
  const x=round(this.x),y=road.height(this.x)
  spot(x,y-2,this.moving?68:49,10,0,'20,24,20',.49)
  spot(x,y-1,29,5,0,'22,19,17',.42)
- c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.translate(x,y);c.scale(this.face,1)
- c.drawImage(images[this.index],-77,-277);c.restore()
+ c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;c.translate(x,y);c.scale(this.face,1)
+ c.drawImage(images[this.index],-77,-277);c.restore();c.imageSmoothingEnabled=false
  }
 }
 class Prompt{
