@@ -313,6 +313,9 @@ const rooms=[
 ];
 const keys=new Set(),player={x:863,face:1,mode:'idle',frame:0,elapsed:0};
 let outside=0,cam=92,transition=null,cooldown=0,sew,wind,time=0,target=null,last=0;
+const talkKey='jinxiu.wubang-home.talkSeen';
+let talkSeen=false;
+try{talkSeen=localStorage.getItem(talkKey)==='1'}catch{}
 const opacity={talk:0,door:0};
 function setup(){
  const d=art.npc.getContext('2d'),pixels=d.getImageData(0,0,164,237);
@@ -332,7 +335,11 @@ function nearest(){
 function action(){
  if(transition||cooldown>0||!sew||sew.wait||sew.rest>0)return;
  const hit=nearest();if(!hit)return;
- if(hit[0]==='talk'){sew.interact();sound.ping('talk')}
+ if(hit[0]==='talk'){
+  talkSeen=true;
+  try{localStorage.setItem(talkKey,'1')}catch{}
+  sew.interact();sound.ping('talk')
+ }
  else {
   transition={t:0,swapped:false,fade:0};
   sound.ping('change');sound.mix(!outside);keys.clear()
@@ -376,7 +383,8 @@ function update(dt){
   if(abs(1150-p.x)>148){sew.wait=false;sew.rest=0}
   sew.step(dt,time,abs(1150-p.x))
  }
- const next=transition||!sew||sew.wait||sew.rest>0?null:nearest()?.[0];
+ const candidate=transition||!sew||sew.wait||sew.rest>0?null:nearest()?.[0];
+ const next=talkSeen&&candidate==='talk'?null:candidate;
  if(next&&target!==next&&opacity[next]<.05)sound.ping(next);
  target=next;
  for(const k in opacity)opacity[k]=clamp(opacity[k]+(k===target?dt/.30:-dt/.25));
