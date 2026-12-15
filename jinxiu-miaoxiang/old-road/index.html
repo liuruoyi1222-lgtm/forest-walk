@@ -404,7 +404,7 @@ async function start(){
  c.setTransform(20/17,0,0,20/17,-Math.round(camera.x*20/17),0);c.imageSmoothingEnabled=false
  wind.draw(c,t,cam);particles.draw(c,t)
  if(cam<1300)group.draw(c,t)
- player.gif.draw(c,player.x,player.dir);bubble.draw(c,t)
+ player.gif.draw(c,player.x,player.dir)
  wind.move(c,t,cam,wind.front)
  requestAnimationFrame(frame)
  }
