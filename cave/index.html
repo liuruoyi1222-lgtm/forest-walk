@@ -38,6 +38,7 @@ const road={
  }
 }
 const keys=new Set()
+window.resumeWalk=held=>{keys.clear();for(const d of held)keys.add(d===1?'KeyD':'KeyA')}
 onkeydown=e=>keys.add(e.code)
 onkeyup=e=>keys.delete(e.code)
 onblur=()=>keys.clear()

@@ -135,19 +135,32 @@ function drawExit(u,v,side,now,dt){
  }
  ctx.restore()
 }
-// 第二关与山林共用同一个浏览器窗口，预载完成后再交接按键。
-const caveURL=new URL('cave/',location.href)
-let cave,transferring=false,inCave=false
+// 独立加载花径与山洞，使用绝对地址，避免历史导航后路径嵌套。
+const trailURL=new URL('trail/',location.href)
+let cave,transferring=false,inCave=false,pending=false
 function preload(){
  if(cave)return
- cave=document.createElement('iframe')
- cave.title='花径入山'
- cave.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;visibility:hidden;opacity:0;transition:opacity 250ms'
- cave.src=caveURL.href
- document.body.append(cave)
+ const frame=cave=document.createElement('iframe')
+ frame.title='花径入山'
+ frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;visibility:hidden;opacity:0;transition:opacity 250ms'
+ frame.src=trailURL.href
+ frame.onload=()=>{
+  if(frame!==cave)return
+  if(typeof frame.contentWindow.beginTrail!=='function'){
+   frame.unavailable=true
+   if(pending)location.assign(trailURL)
+   return
+  }
+  if(pending)enterCave(false)
+ }
+ frame.onerror=()=>{frame.unavailable=true}
+ document.body.append(frame)
 }
 function enterCave(push=true){
- if(transferring||inCave||!cave?.contentWindow?.beginTrail)return
+ if(transferring||inCave)return
+ if(cave?.unavailable){location.assign(trailURL);return}
+ if(!cave?.contentWindow?.beginTrail){pending=true;return}
+ pending=false
  transferring=true
  stage.style.transition='opacity 200ms'
  stage.style.opacity='0'
@@ -156,7 +169,7 @@ function enterCave(push=true){
   inCave=true
   video.pause()
   stage.style.visibility='hidden'
-  if(push)history.pushState({trail:true},'',caveURL)
+  if(push||location.href!==trailURL.href)history.pushState({trail:true},'',trailURL)
   cave.style.visibility='visible'
   cave.contentWindow.focus()
   cave.contentWindow.beginTrail(keys,walkTime,wide)
@@ -166,7 +179,7 @@ function enterCave(push=true){
  },210)
 }
 addEventListener('popstate',e=>{
- if(e.state?.trail){preload();if(cave.contentWindow.beginTrail)enterCave(false);else cave.onload=()=>enterCave(false);return}
+ if(e.state?.trail){preload();enterCave(false);return}
  if(!inCave)return
  cave.remove();cave=null;window.focus()
  held.clear();inCave=false;last=0;x=Math.min(W-45,path.at(-1)[0])-48
@@ -185,7 +198,10 @@ function tick(now){
  const speed=step/(3*frameMs)/Math.hypot(1,slope)
  x=clamp(lo,x+dir*speed*dt,hi)
  if(x>hi-510 && location.protocol!=='file:')preload()
- if(!debug && dir===1 && x>=hi)enterCave()
+ if(!debug && dir===1 && x>=hi){
+  if(location.protocol==='file:')location.assign(new URL('index.html',trailURL))
+  else enterCave()
+ }else if(x<hi)pending=false
  const moving=!!dir&&(dir>0?x<hi:x>lo)
  if(moving)walkTime+=dt
  else {if(walking)idleTime=0;idleTime+=dt}
